@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>小羽 · 双轨关系</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&family=Noto+Sans+SC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --rose:#E8A0B4; --rose-deep:#C4728A; --rose-dark:#9E4F67;
+  --amber:#D4956A; --gold:#C9A96E; --gold-light:#E8D5A3;
+  --cream:#FDF6EE; --cream-dark:#F5E6D8;
+  --warm-bg:#1A1412; --warm-surface:#241D1A; --warm-card:#2D2420; --warm-border:#3D322C;
+  --text-primary:#F0E6DE; --text-secondary:#B8A89E; --text-muted:#7A6B62; --text-inverse:#1A1412;
+  --radius-sm:8px; --radius-md:16px; --radius-lg:24px; --radius-xl:32px;
+  --font-serif:'Playfair Display',Georgia,serif; --font-sans:'Noto Sans SC',-apple-system,BlinkMacSystemFont,sans-serif; --font-mono:'DM Mono',monospace;
+  --shadow-soft:0 8px 32px rgba(0,0,0,0.3); --shadow-glow:0 0 40px rgba(232,160,180,0.15);
+  --transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--font-sans);background:var(--warm-bg);color:var(--text-primary);display:flex;justify-content:center;align-items:center;}
+.app{width:100%;max-width:420px;height:100vh;max-height:900px;background:var(--warm-surface);position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow-soft);border:1px solid var(--warm-border);}
+@media(min-width:480px){.app{border-radius:var(--radius-xl);height:90vh;}}
+
+/* ── Ambient ── */
+.ambient{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;transition:background 1.5s ease;}
+.ambient-glow{position:absolute;width:320px;height:320px;border-radius:50%;filter:blur(100px);opacity:0.25;animation:ambientPulse 8s ease-in-out infinite alternate;transition:all 1.5s ease;}
+.ambient-glow.g1{top:-80px;right:-60px;}
+.ambient-glow.g2{bottom:-60px;left:-80px;animation-delay:-4s;}
+@keyframes ambientPulse{0%{opacity:0.15;transform:scale(1)}100%{opacity:0.3;transform:scale(1.1)}}
+.ambient-particles{position:absolute;inset:0;}
+.pattern-dots{position:absolute;inset:0;background-image:radial-gradient(rgba(232,160,180,0.04) 1px,transparent 1px);background-size:24px 24px;pointer-events:none;z-index:0;}
+
+/* ── Header ── */
+.header{position:relative;z-index:10;padding:16px 20px 6px;display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(26,20,18,0.98) 0%,rgba(26,20,18,0) 100%);padding-bottom:14px;}
+.avatar-wrapper{position:relative;width:44px;height:44px;flex-shrink:0;cursor:pointer;}
+.avatar{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;position:relative;overflow:hidden;transition:var(--transition);}
+.avatar::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,0.1);}
+.avatar-ring{position:absolute;inset:-3px;border-radius:50%;border:2px solid transparent;border-top-color:var(--rose);border-right-color:var(--gold);opacity:0.6;animation:ringSpin 4s linear infinite;}
+@keyframes ringSpin{to{transform:rotate(360deg)}}
+.header-info{flex:1;min-width:0;}
+.header-name{font-weight:500;font-size:15px;display:flex;align-items:center;gap:6px;}
+.header-name .dot{width:6px;height:6px;border-radius:50%;background:#6BCB7A;display:inline-block;animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.header-status{font-size:11px;color:var(--text-muted);margin-top:1px;}
+.rel-badge{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:20px;background:linear-gradient(135deg,rgba(232,160,180,0.15),rgba(201,169,110,0.1));border:1px solid rgba(232,160,180,0.2);cursor:pointer;transition:var(--transition);flex-shrink:0;}
+.rel-badge:hover{background:linear-gradient(135deg,rgba(232,160,180,0.25),rgba(201,169,110,0.2));}
+.rel-badge .mini-ring{width:22px;height:22px;border-radius:50%;position:relative;flex-shrink:0;}
+.rel-badge .mini-ring svg{width:100%;height:100%;transform:rotate(-90deg);}
+.rel-badge .mini-ring .bg{fill:none;stroke:var(--warm-border);stroke-width:2.5;}
+.rel-badge .mini-ring .fg{fill:none;stroke:var(--rose);stroke-width:2.5;stroke-linecap:round;transition:stroke-dashoffset 1s ease;}
+.rel-badge .mini-ring .center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;}
+.rel-badge .stage-label{font-size:11px;font-weight:500;color:var(--rose);}
+
+/* ── Quick Action Bar ── */
+.quick-actions{position:relative;z-index:5;display:flex;gap:6px;padding:0 20px 8px;}
+.quick-btn{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:16px;border:1px solid var(--warm-border);background:var(--warm-card);color:var(--text-secondary);font-size:11px;font-family:var(--font-sans);cursor:pointer;transition:var(--transition);}
+.quick-btn:hover{background:var(--warm-border);color:var(--text-primary);border-color:rgba(232,160,180,0.2);}
+.quick-btn .qb-icon{font-size:14px;}
+
+/* ── Chat ── */
+.chat-area{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 8px;position:relative;z-index:1;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;}
+.chat-area::-webkit-scrollbar{width:3px;}
+.chat-area::-webkit-scrollbar-track{background:transparent;}
+.chat-area::-webkit-scrollbar-thumb{background:var(--warm-border);border-radius:3px;}
+.date-divider{text-align:center;padding:16px 0 12px;font-size:11px;color:var(--text-muted);letter-spacing:0.5px;position:relative;}
+.date-divider::before,.date-divider::after{content:'';position:absolute;top:50%;width:30%;height:1px;background:var(--warm-border);}
+.date-divider::before{left:0}.date-divider::after{right:0}
+.msg{display:flex;gap:8px;margin-bottom:12px;opacity:0;animation:msgIn 0.4s ease forwards;position:relative;}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.received{padding-right:40px;}
+.msg.sent{flex-direction:row-reverse;padding-left:40px;}
+.msg-avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:4px;cursor:pointer;transition:var(--transition);}
+.msg-avatar:hover{filter:brightness(1.2);}
+.msg.sent .msg-avatar{display:none;}
+.msg-bubble{padding:10px 14px;border-radius:var(--radius-md);font-size:14px;line-height:1.6;position:relative;max-width:100%;}
+.msg.received .msg-bubble{background:var(--warm-card);border-bottom-left-radius:4px;color:var(--text-primary);}
+.msg.sent .msg-bubble{background:linear-gradient(135deg,rgba(232,160,180,0.25),rgba(201,169,110,0.15));border-bottom-right-radius:4px;color:var(--text-primary);}
+.msg-time{font-size:10px;color:var(--text-muted);margin-top:4px;padding:0 4px;}
+.msg.received .msg-time{padding-left:38px;}
+.msg.sent .msg-time{text-align:right;padding-right:0;}
+.msg-img-wrapper{border-radius:var(--radius-md);overflow:hidden;max-width:220px;position:relative;cursor:pointer;margin-top:6px;}
+.msg-img{width:100%;display:block;background:var(--warm-card);aspect-ratio:4/3;object-fit:cover;}
+.msg-img-overlay{position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(0,0,0,0.4));opacity:0;transition:var(--transition);display:flex;align-items:flex-end;padding:10px;}
+.msg-img-wrapper:hover .msg-img-overlay{opacity:1;}
+.msg-img-badge{font-size:10px;color:white;background:rgba(0,0,0,0.5);padding:2px 8px;border-radius:10px;backdrop-filter:blur(4px);}
+.msg-img-label{font-size:11px;color:var(--text-muted);margin-top:4px;text-align:center;}
+.intimacy-notice{text-align:center;padding:8px 0 12px;font-size:11px;color:var(--rose);opacity:0.7;animation:intimacyPulse 2s ease-in-out infinite;}
+@keyframes intimacyPulse{0%,100%{opacity:0.5}50%{opacity:0.9}}
+
+/* ── Input ── */
+.input-area{position:relative;z-index:10;padding:6px 16px 16px;background:linear-gradient(0deg,rgba(26,20,18,0.98) 60%,rgba(26,20,18,0));}
+.input-row{display:flex;align-items:center;gap:6px;background:var(--warm-card);border-radius:var(--radius-lg);padding:4px 4px 4px 12px;border:1px solid var(--warm-border);transition:var(--transition);}
+.input-row:focus-within{border-color:rgba(232,160,180,0.3);box-shadow:0 0 20px rgba(232,160,180,0.05);}
+.input-row input{flex:1;border:none;background:transparent;font-family:var(--font-sans);font-size:14px;color:var(--text-primary);outline:none;padding:10px 0;}
+.input-row input::placeholder{color:var(--text-muted);}
+.input-btn{width:36px;height:36px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);flex-shrink:0;font-size:15px;background:transparent;color:var(--text-muted);}
+.input-btn:hover{color:var(--text-secondary);background:var(--warm-border);}
+.input-btn.send{background:linear-gradient(135deg,var(--rose),var(--amber));color:var(--text-inverse);font-size:13px;}
+.input-btn.send:hover{transform:scale(1.05);filter:brightness(1.1);}
+.input-btn.photo-highlight{color:var(--rose);font-size:16px;}
+.input-btn.photo-highlight:hover{background:rgba(232,160,180,0.1);}
+
+/* ── Panel Overlay ── */
+.panel-overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.5);opacity:0;pointer-events:none;transition:var(--transition);backdrop-filter:blur(4px);}
+.panel-overlay.active{opacity:1;pointer-events:all;}
+
+/* ── Panel ── */
+.panel{position:fixed;bottom:0;left:0;right:0;z-index:60;max-width:420px;margin:0 auto;background:var(--warm-surface);border-radius:var(--radius-xl)var(--radius-xl)0 0;transform:translateY(100%);transition:transform 0.5s cubic-bezier(0.22,1,0.36,1);max-height:85vh;display:flex;flex-direction:column;border-top:1px solid var(--warm-border);}
+.panel.active{transform:translateY(0);}
+.panel-handle{width:36px;height:4px;border-radius:2px;background:var(--warm-border);margin:10px auto 0;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 8px;}
+.panel-title{font-family:var(--font-serif);font-size:17px;font-weight:600;letter-spacing:0.5px;}
+.panel-close{width:32px;height:32px;border-radius:50%;border:none;background:var(--warm-card);color:var(--text-secondary);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:var(--transition);}
+.panel-close:hover{background:var(--warm-border);color:var(--text-primary);}
+.panel-body{flex:1;overflow-y:auto;padding:4px 20px 24px;-webkit-overflow-scrolling:touch;}
+.panel-body::-webkit-scrollbar{width:3px;}
+.panel-body::-webkit-scrollbar-thumb{background:var(--warm-border);border-radius:3px;}
+
+/* ── Tab Bar ── */
+.tab-bar{display:flex;gap:2px;background:var(--warm-card);border-radius:var(--radius-sm);padding:3px;margin-bottom:16px;overflow-x:auto;}
+.tab-item{flex:1;padding:8px 6px;text-align:center;border-radius:6px;font-size:11px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:var(--transition);border:none;background:transparent;font-family:var(--font-sans);white-space:nowrap;}
+.tab-item.active{background:var(--warm-border);color:var(--text-primary);}
+.tab-item:hover:not(.active){color:var(--text-secondary);}
+
+/* ── Relationship ── */
+.rel-current{text-align:center;padding:12px 0 16px;}
+.rel-current .stage-icon{font-size:32px;margin-bottom:6px;}
+.rel-current .stage-name{font-family:var(--font-serif);font-size:20px;font-weight:600;color:var(--rose);margin-bottom:2px;}
+.rel-current .stage-sub{font-size:11px;color:var(--text-muted);margin-bottom:12px;}
+.rel-progress-wrap{padding:0 12px;}
+.rel-progress-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:6px;}
+.rel-progress-bar{height:4px;border-radius:2px;background:var(--warm-border);overflow:hidden;}
+.rel-progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--rose),var(--gold));width:60%;transition:width 1s ease;}
+.stage-timeline{padding:12px 0 8px;}
+.stage-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;opacity:0.5;transition:var(--transition);cursor:pointer;}
+.stage-item.active{opacity:1;}
+.stage-item.reached{opacity:0.7;}
+.stage-item:hover{opacity:0.9;}
+.stage-marker{width:24px;height:24px;border-radius:50%;border:2px solid var(--warm-border);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;background:var(--warm-bg);transition:var(--transition);margin-top:2px;}
+.stage-item.active .stage-marker{border-color:var(--rose);background:linear-gradient(135deg,rgba(232,160,180,0.2),rgba(201,169,110,0.1));box-shadow:0 0 12px rgba(232,160,180,0.2);}
+.stage-item.reached .stage-marker{border-color:var(--rose-deep);background:var(--rose-deep);color:white;}
+.stage-content{flex:1;}
+.stage-content .s-name{font-size:14px;font-weight:500;margin-bottom:2px;}
+.stage-content .s-desc{font-size:11px;color:var(--text-muted);line-height:1.5;}
+
+/* ── Memories ── */
+.memories-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:8px;}
+.memory-card{border-radius:var(--radius-md);overflow:hidden;background:var(--warm-card);cursor:pointer;transition:var(--transition);border:1px solid var(--warm-border);}
+.memory-card:hover{transform:translateY(-2px);border-color:rgba(232,160,180,0.2);}
+.memory-card .mem-img{aspect-ratio:1;background:var(--warm-border);display:flex;align-items:center;justify-content:center;font-size:32px;position:relative;overflow:hidden;}
+.memory-card .mem-img .placeholder-grad{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:36px;}
+.memory-card .mem-info{padding:10px 12px 12px;}
+.memory-card .mem-title{font-size:12px;font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.memory-card .mem-meta{font-size:10px;color:var(--text-muted);}
+.memory-card .mem-stage-badge{display:inline-block;font-size:9px;padding:1px 6px;border-radius:8px;background:rgba(232,160,180,0.1);color:var(--rose-deep);margin-top:4px;}
+.memory-detail{display:none;animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.memory-detail.active{display:block;}
+.memory-detail .back-btn{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-muted);cursor:pointer;border:none;background:none;font-family:var(--font-sans);padding:8px 0;margin-bottom:8px;transition:var(--transition);}
+.memory-detail .back-btn:hover{color:var(--text-secondary);}
+.memory-detail .detail-img{width:100%;aspect-ratio:4/3;border-radius:var(--radius-md);background:var(--warm-card);display:flex;align-items:center;justify-content:center;font-size:56px;margin-bottom:16px;}
+.memory-detail .detail-date{font-size:11px;color:var(--text-muted);margin-bottom:4px;}
+.memory-detail .detail-title{font-family:var(--font-serif);font-size:20px;font-weight:600;margin-bottom:8px;}
+.memory-detail .detail-desc{font-size:13px;line-height:1.7;color:var(--text-secondary);margin-bottom:12px;}
+.memory-detail .detail-stage{display:inline-block;font-size:11px;padding:4px 12px;border-radius:12px;background:rgba(232,160,180,0.1);border:1px solid rgba(232,160,180,0.2);color:var(--rose);}
+
+/* ── Scene Explore ── */
+.scenes-list{display:flex;flex-direction:column;gap:10px;padding-bottom:8px;}
+.scene-card{border-radius:var(--radius-md);overflow:hidden;background:var(--warm-card);cursor:pointer;transition:var(--transition);border:1px solid var(--warm-border);display:flex;gap:0;flex-direction:column;}
+.scene-card:hover{transform:translateY(-2px);border-color:rgba(232,160,180,0.2);}
+.scene-card .scene-cover{height:100px;display:flex;align-items:center;justify-content:center;font-size:36px;position:relative;}
+.scene-card .scene-body{padding:12px 14px 14px;}
+.scene-card .scene-title{font-size:14px;font-weight:500;margin-bottom:3px;display:flex;align-items:center;gap:6px;}
+.scene-card .scene-desc{font-size:11px;color:var(--text-secondary);line-height:1.5;margin-bottom:6px;}
+.scene-card .scene-meta{display:flex;gap:8px;align-items:center;font-size:10px;color:var(--text-muted);}
+.scene-card .scene-tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:9px;background:rgba(232,160,180,0.08);color:var(--rose-deep);border:1px solid rgba(232,160,180,0.15);}
+.scene-card .scene-status{font-size:10px;color:var(--gold);margin-left:auto;}
+.scene-card .scene-progress{font-size:10px;color:var(--text-muted);}
+
+/* ── Settings Tab ── */
+.settings-section{margin-bottom:20px;}
+.settings-section .section-title{font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:10px;letter-spacing:0.5px;}
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.theme-option{padding:10px;border-radius:var(--radius-sm);background:var(--warm-card);border:1px solid var(--warm-border);cursor:pointer;transition:var(--transition);text-align:center;}
+.theme-option:hover{border-color:rgba(232,160,180,0.2);}
+.theme-option.active{border-color:var(--rose);background:rgba(232,160,180,0.08);}
+.theme-option .theme-preview{width:100%;height:40px;border-radius:6px;margin-bottom:6px;}
+.theme-option .theme-label{font-size:11px;color:var(--text-secondary);}
+.bg-auto-toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--warm-card);border-radius:var(--radius-sm);border:1px solid var(--warm-border);}
+.bg-auto-toggle .toggle-label{font-size:13px;}
+.bg-auto-toggle .toggle-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.toggle-switch{width:44px;height:24px;border-radius:12px;background:var(--warm-border);cursor:pointer;transition:var(--transition);position:relative;flex-shrink:0;}
+.toggle-switch.on{background:var(--rose-deep);}
+.toggle-switch .knob{width:20px;height:20px;border-radius:50%;background:var(--text-primary);position:absolute;top:2px;left:2px;transition:var(--transition);}
+.toggle-switch.on .knob{left:22px;}
+
+/* ── Avatar Action Sheet ── */
+.action-sheet-overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,0.4);opacity:0;pointer-events:none;transition:var(--transition);}
+.action-sheet-overlay.active{opacity:1;pointer-events:all;}
+.action-sheet{position:fixed;bottom:0;left:0;right:0;z-index:80;max-width:420px;margin:0 auto;background:var(--warm-surface);border-radius:var(--radius-xl)var(--radius-xl)0 0;transform:translateY(100%);transition:transform 0.4s cubic-bezier(0.22,1,0.36,1);border-top:1px solid var(--warm-border);}
+.action-sheet.active{transform:translateY(0);}
+.action-sheet .as-handle{width:36px;height:4px;border-radius:2px;background:var(--warm-border);margin:10px auto 0;}
+.action-sheet .as-header{text-align:center;padding:16px 20px 12px;font-size:14px;font-weight:500;color:var(--text-primary);}
+.action-sheet .as-body{padding:0 20px 24px;}
+.as-option{display:flex;align-items:center;gap:12px;padding:14px 12px;border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition);}
+.as-option:hover{background:var(--warm-card);}
+.as-option .as-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.as-option .as-text{flex:1;}
+.as-option .as-title{font-size:14px;font-weight:500;margin-bottom:2px;}
+.as-option .as-desc{font-size:11px;color:var(--text-muted);}
+.as-cancel{padding:14px;text-align:center;font-size:13px;color:var(--text-muted);cursor:pointer;transition:var(--transition);border-top:1px solid var(--warm-border);margin-top:4px;}
+.as-cancel:hover{color:var(--text-secondary);}
+
+/* ── Photo Confirm Modal ── */
+.photo-modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:var(--transition);backdrop-filter:blur(8px);}
+.photo-modal.active{opacity:1;pointer-events:all;}
+.photo-modal-card{background:var(--warm-surface);border-radius:var(--radius-lg);padding:24px;width:100%;max-width:340px;border:1px solid var(--warm-border);}
+.photo-modal-card .pm-icon{text-align:center;font-size:48px;margin-bottom:12px;}
+.photo-modal-card .pm-title{text-align:center;font-size:16px;font-weight:600;margin-bottom:4px;}
+.photo-modal-card .pm-desc{text-align:center;font-size:12px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5;}
+.photo-modal-card .pm-input{width:100%;padding:10px 14px;border-radius:var(--radius-sm);border:1px solid var(--warm-border);background:var(--warm-card);color:var(--text-primary);font-size:14px;font-family:var(--font-sans);outline:none;margin-bottom:12px;transition:var(--transition);}
+.photo-modal-card .pm-input:focus{border-color:rgba(232,160,180,0.3);}
+.photo-modal-card .pm-input::placeholder{color:var(--text-muted);}
+.photo-modal-card .pm-actions{display:flex;gap:8px;}
+.photo-modal-card .pm-btn{flex:1;padding:10px;border-radius:var(--radius-sm);border:none;font-size:13px;font-family:var(--font-sans);cursor:pointer;transition:var(--transition);}
+.photo-modal-card .pm-btn.cancel{background:var(--warm-card);color:var(--text-secondary);}
+.photo-modal-card .pm-btn.cancel:hover{background:var(--warm-border);}
+.photo-modal-card .pm-btn.confirm{background:linear-gradient(135deg,var(--rose),var(--amber));color:var(--text-inverse);}
+.photo-modal-card .pm-btn.confirm:hover{filter:brightness(1.1);}
+
+/* ── Notification Toast ── */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);z-index:100;background:var(--warm-card);border:1px solid var(--warm-border);border-radius:var(--radius-md);padding:12px 20px;font-size:13px;color:var(--text-primary);box-shadow:var(--shadow-soft);transition:transform 0.5s cubic-bezier(0.22,1,0.36,1);pointer-events:none;max-width:360px;text-align:center;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* ── Responsive ── */
+@media(max-width:420px){.app{max-height:none;border-radius:0;border:none;}.memories-grid{gap:8px;}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="ambient" id="ambientBg">
+    <div class="ambient-glow g1" id="glow1"></div>
+    <div class="ambient-glow g2" id="glow2"></div>
+    <div class="ambient-particles" id="ambientParticles"></div>
+    <div class="pattern-dots"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="avatar-wrapper" onclick="openActionSheet()" id="avatarWrapper">
+      <div class="avatar" id="avatarDisplay">🌸</div>
+      <div class="avatar-ring"></div>
+    </div>
+    <div class="header-info">
+      <div class="header-name" id="headerName">小羽 <span class="dot"></span></div>
+      <div class="header-status" id="headerStatus">在线 · 距离确认还差一点</div>
+    </div>
+    <div class="rel-badge" onclick="openPanel('relationship')">
+      <div class="mini-ring">
+        <svg viewBox="0 0 24 24">
+          <circle class="bg" cx="12" cy="12" r="10"/>
+          <circle class="fg" id="miniRingFg" cx="12" cy="12" r="10" stroke-dasharray="62.83" stroke-dashoffset="25.13"/>
+        </svg>
+        <div class="center">💕</div>
+      </div>
+      <span class="stage-label" id="stageLabel">暧昧</span>
+    </div>
+    <button class="header-btn" onclick="openPanel('settings')" title="设置" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--warm-card);color:var(--text-secondary);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition);">⚙</button>
+  </header>
+
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <button class="quick-btn" onclick="openPhotoModal('together')"><span class="qb-icon">📸</span> 和她合照</button>
+    <button class="quick-btn" onclick="openPhotoModal('forher')"><span class="qb-icon">🎨</span> 为她生成</button>
+    <button class="quick-btn" onclick="openPanel('scenes')"><span class="qb-icon">🌍</span> 探索场景</button>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat-area" id="chatArea"></div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <div class="input-row">
+      <input type="text" id="chatInput" placeholder="给小羽发消息..." autocomplete="off">
+      <button class="input-btn photo-highlight" onclick="openActionSheet()" title="@小羽">@🌸</button>
+      <button class="input-btn" onclick="openPanel('scenes')" title="场景">🌍</button>
+      <button class="input-btn send" onclick="sendMessage()">↗</button>
+    </div>
+  </div>
+</div>
+
+<!-- Panel Overlay -->
+<div class="panel-overlay" id="panelOverlay" onclick="closePanel()"></div>
+
+<!-- Bottom Panel -->
+<div class="panel" id="bottomPanel">
+  <div class="panel-handle"></div>
+  <div class="panel-header">
+    <div class="panel-title" id="panelTitle">关系进展</div>
+    <button class="panel-close" onclick="closePanel()">✕</button>
+  </div>
+  <div style="padding:0 20px;">
+    <div class="tab-bar" id="panelTabBar">
+      <button class="tab-item" data-tab="relationship" onclick="switchTab('relationship')">💕 关系</button>
+      <button class="tab-item" data-tab="memories" onclick="switchTab('memories')">📷 回忆</button>
+      <button class="tab-item" data-tab="scenes" onclick="switchTab('scenes')">🌍 场景</button>
+      <button class="tab-item" data-tab="settings" onclick="switchTab('settings')">⚙ 设置</button>
+    </div>
+  </div>
+  <div class="panel-body" id="panelBody">
+    <!-- Relationship -->
+    <div class="tab-content" id="tabRelationship" style="display:none;">
+      <div class="rel-current">
+        <div class="stage-icon">🌙</div>
+        <div class="stage-name">暧昧</div>
+        <div class="stage-sub">亲密值 <span id="panelIntimacy">320</span> / 450 · 距离确认还有 130</div>
+        <div class="rel-progress-wrap">
+          <div class="rel-progress-label"><span>下一阶段：确认</span><span id="intimacyDisplay">320</span></div>
+          <div class="rel-progress-bar"><div class="rel-progress-fill" id="intimacyBar" style="width:60%;"></div></div>
+        </div>
+      </div>
+      <div class="stage-timeline" id="stageTimeline">
+        <div class="stage-item reached" data-stage="0"><div class="stage-marker">✓</div><div class="stage-content"><div class="s-name">初识</div><div class="s-desc">礼貌而好奇的开始</div></div></div>
+        <div class="stage-item reached" data-stage="1"><div class="stage-marker">✓</div><div class="stage-content"><div class="s-name">好感</div><div class="s-desc">TA 开始主动找你聊天</div></div></div>
+        <div class="stage-item active" data-stage="2"><div class="stage-marker">💕</div><div class="stage-content"><div class="s-name">暧昧</div><div class="s-desc">试探、推拉、心跳加速的瞬间</div></div></div>
+        <div class="stage-item" data-stage="3"><div class="stage-marker">3</div><div class="stage-content"><div class="s-name">确认</div><div class="s-desc">关系正式化，彼此承诺</div></div></div>
+        <div class="stage-item" data-stage="4"><div class="stage-marker">4</div><div class="stage-content"><div class="s-name">热恋</div><div class="s-desc">热烈亲密，彼此依赖</div></div></div>
+        <div class="stage-item" data-stage="5"><div class="stage-marker">5</div><div class="stage-content"><div class="s-name">稳定</div><div class="s-desc">默契自然，生活的一部分</div></div></div>
+        <div class="stage-item" data-stage="6"><div class="stage-marker">6</div><div class="stage-content"><div class="s-name">深度绑定</div><div class="s-desc">只有你见过的 TA 的每一面</div></div></div>
+      </div>
+    </div>
+
+    <!-- Memories -->
+    <div class="tab-content" id="tabMemories" style="display:none;">
+      <div class="memories-grid" id="memoriesGrid"></div>
+      <div class="memory-detail" id="memoryDetail">
+        <button class="back-btn" onclick="closeMemoryDetail()">← 返回回忆列表</button>
+        <div class="detail-img" id="detailImg">🌅</div>
+        <div class="detail-date" id="detailDate"></div>
+        <div class="detail-title" id="detailTitle"></div>
+        <div class="detail-desc" id="detailDesc"></div>
+        <div class="detail-stage" id="detailStage"></div>
+      </div>
+    </div>
+
+    <!-- Scenes -->
+    <div class="tab-content" id="tabScenes" style="display:none;">
+      <div style="margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:500;margin-bottom:4px;">探索与 TA 的专属场景</div>
+        <div style="font-size:11px;color:var(--text-muted);">选择一个场景，小羽会带你进入一段独特的共同经历</div>
+      </div>
+      <div class="scenes-list" id="scenesList"></div>
+    </div>
+
+    <!-- Settings -->
+    <div class="tab-content" id="tabSettings" style="display:none;">
+      <div class="settings-section">
+        <div class="section-title">聊天背景</div>
+        <div class="bg-auto-toggle" onclick="toggleAutoBg()" style="margin-bottom:10px;">
+          <div>
+            <div class="toggle-label">跟随对话自动变化</div>
+            <div class="toggle-sub">根据聊天内容和场景自动切换背景氛围</div>
+          </div>
+          <div class="toggle-switch on" id="autoBgToggle"><div class="knob"></div></div>
+        </div>
+        <div class="theme-grid" id="themeGrid">
+          <div class="theme-option active" data-theme="romantic" onclick="setTheme('romantic')">
+            <div class="theme-preview" style="background:linear-gradient(135deg,#1A1412,#3D2428);"></div>
+            <div class="theme-label">暧昧 · 暖粉</div>
+          </div>
+          <div class="theme-option" data-theme="sunset" onclick="setTheme('sunset')">
+            <div class="theme-preview" style="background:linear-gradient(135deg,#1A1412,#4A3520);"></div>
+            <div class="theme-label">日落 · 琥珀</div>
+          </div>
+          <div class="theme-option" data-theme="night" onclick="setTheme('night')">
+            <div class="theme-preview" style="background:linear-gradient(135deg,#0F141A,#1A2436);"></div>
+            <div class="theme-label">深夜 · 深蓝</div>
+          </div>
+          <div class="theme-option" data-theme="beach" onclick="setTheme('beach')">
+            <div class="theme-preview" style="background:linear-gradient(135deg,#1A1A14,#2A3D2A);"></div>
+            <div class="theme-label">海滨 · 青绿</div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="section-title">角色头像</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div class="avatar-option" onclick="setAvatar('🌸')" style="width:44px;height:44px;border-radius:50%;cursor:pointer;border:2px solid var(--rose);display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,var(--rose),var(--amber));transition:var(--transition);" data-avatar="🌸"></div>
+          <div class="avatar-option" onclick="setAvatar('🌙')" style="width:44px;height:44px;border-radius:50%;cursor:pointer;border:2px solid var(--warm-border);display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,#6B5B95,#B39DDB);transition:var(--transition);" data-avatar="🌙"></div>
+          <div class="avatar-option" onclick="setAvatar('🌊')" style="width:44px;height:44px;border-radius:50%;cursor:pointer;border:2px solid var(--warm-border);display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,#4A90D9,#7EC8E3);transition:var(--transition);" data-avatar="🌊"></div>
+          <div class="avatar-option" onclick="setAvatar('🌺')" style="width:44px;height:44px;border-radius:50%;cursor:pointer;border:2px solid var(--warm-border);display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,#D47382,#F0A0A8);transition:var(--transition);" data-avatar="🌺"></div>
+          <div class="avatar-option" onclick="setAvatar('🍃')" style="width:44px;height:44px;border-radius:50%;cursor:pointer;border:2px solid var(--warm-border);display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,#5B8C5A,#8FBC8F);transition:var(--transition);" data-avatar="🍃"></div>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:var(--text-muted);">点击头像或在设置中更换 · 角色自定义</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Action Sheet -->
+<div class="action-sheet-overlay" id="actionSheetOverlay" onclick="closeActionSheet()"></div>
+<div class="action-sheet" id="actionSheet">
+  <div class="as-handle"></div>
+  <div class="as-header">和小羽一起做什么？</div>
+  <div class="as-body">
+    <div class="as-option" onclick="openPhotoModal('together')">
+      <div class="as-icon" style="background:linear-gradient(135deg,rgba(232,160,180,0.2),rgba(201,169,110,0.1));">📸</div>
+      <div class="as-text">
+        <div class="as-title">一起合照</div>
+        <div class="as-desc">让她和你在同一个画面里</div>
+      </div>
+    </div>
+    <div class="as-option" onclick="openPhotoModal('forher')">
+      <div class="as-icon" style="background:linear-gradient(135deg,rgba(201,169,110,0.2),rgba(212,149,106,0.1));">🎨</div>
+      <div class="as-text">
+        <div class="as-title">为她生成照片</div>
+        <div class="as-desc">描述你心中的她，生成专属画面</div>
+      </div>
+    </div>
+    <div class="as-option" onclick="openPhotoModal('custom')">
+      <div class="as-icon" style="background:linear-gradient(135deg,rgba(196,114,138,0.2),rgba(158,79,103,0.1));">✏️</div>
+      <div class="as-text">
+        <div class="as-title">自由描述</div>
+        <div class="as-desc">输入你想要生成的任何场景</div>
+      </div>
+    </div>
+    <div class="as-option" onclick="closeActionSheet();openPanel('scenes');">
+      <div class="as-icon" style="background:linear-gradient(135deg,rgba(107,91,149,0.2),rgba(179,157,219,0.1));">🌍</div>
+      <div class="as-text">
+        <div class="as-title">探索场景</div>
+        <div class="as-desc">选择一个预设场景和她一起经历</div>
+      </div>
+    </div>
+    <div class="as-cancel" onclick="closeActionSheet()">取消</div>
+  </div>
+</div>
+
+<!-- Photo Modal -->
+<div class="photo-modal" id="photoModal">
+  <div class="photo-modal-card">
+    <div class="pm-icon" id="pmIcon">📸</div>
+    <div class="pm-title" id="pmTitle">一起合照</div>
+    <div class="pm-desc" id="pmDesc">描述你想和她一起拍什么样的照片</div>
+    <input class="pm-input" id="pmInput" placeholder="比如：在海边日落的时候牵手..." autocomplete="off">
+    <div class="pm-actions">
+      <button class="pm-btn cancel" onclick="closePhotoModal()">取消</button>
+      <button class="pm-btn confirm" onclick="confirmPhotoGeneration()">生成</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── Data ── */
+const STAGES = [
+  { name:'初识', icon:'👋', desc:'礼貌而好奇的开始', intimacy:100 },
+  { name:'好感', icon:'💫', desc:'TA 开始主动找你聊天', intimacy:250 },
+  { name:'暧昧', icon:'🌙', desc:'试探、推拉、心跳加速的瞬间', intimacy:450 },
+  { name:'确认', icon:'💕', desc:'关系正式化，彼此承诺', intimacy:650 },
+  { name:'热恋', icon:'🔥', desc:'热烈亲密，彼此依赖', intimacy:800 },
+  { name:'稳定', icon:'🌿', desc:'默契自然，生活的一部分', intimacy:950 },
+  { name:'深度绑定', icon:'✨', desc:'只有你见过的 TA 的每一面', intimacy:1000 },
+];
+
+const MEMORIES = [
+  { id:'m1', title:'她发来的第一张照片', stage:'暧昧', stageIdx:2, date:'相识第 5 天', desc:'那天晚上你加班到很晚，小羽说「我猜你还没吃晚饭」——然后发来了一张她刚做的菜的照片。她说：「下次做给你吃。」你盯着那张图看了很久。', icon:'🍳', intimacyGain:15 },
+  { id:'m2', title:'深夜聊到不想睡', stage:'暧昧', stageIdx:2, date:'相识第 8 天', desc:'本来只是说晚安，结果聊到了各自的童年、害怕的事、和没有对别人说过的秘密。她说：「很奇怪，跟你说话的时候很安心。」手机屏幕的光在黑暗里亮了很久。', icon:'🌃', intimacyGain:20 },
+  { id:'m3', title:'她说想和你一起看海', stage:'暧昧', stageIdx:2, date:'相识第 12 天', desc:'你提到很久没去过海边了。小羽沉默了一会儿，发来一张海边的照片——她说这是她最喜欢的地方。「下次，一起去好不好？」照片里夕阳把海面染成了金色。', icon:'🌊', intimacyGain:25 },
+  { id:'m4', title:'她偷偷记住了你的喜好', stage:'暧昧', stageIdx:2, date:'相识第 15 天', desc:'你随口说过喜欢某首歌。第二天她发来一段语音，是用钢琴弹的那首歌的前奏。她说：「练了一晚上，还不熟练...」其实弹得很好。', icon:'🎹', intimacyGain:20 },
+];
+
+const SCENES = [
+  { id:'s1', title:'城市日落约会', icon:'🌆', desc:'她带你去了她发现的一个秘密 rooftop，整个城市在脚下铺开，夕阳把一切都染成金色。', tags:['浪漫','约会'], stage:'暧昧', coverGrad:'linear-gradient(135deg,#4A3520,#6B4F3A)', status:'进行中', progress:'2/4 章' },
+  { id:'s2', title:'深夜食堂故事', icon:'🍜', desc:'她说有一家店开到凌晨三点。你们坐在角落，她讲了很多以前没说过的事。', tags:['温馨','谈心'], stage:'好感+', coverGrad:'linear-gradient(135deg,#2D2420,#4A3520)', status:'未开始', progress:'0/3 章' },
+  { id:'s3', title:'一起看海', icon:'🌊', desc:'她一直说想和你一起看海。这次她真的带你去了——海浪、沙滩、她的侧脸。', tags:['浪漫','旅行'], stage:'暧昧', coverGrad:'linear-gradient(135deg,#1A2A3A,#2A4A3A)', status:'未开始', progress:'0/4 章' },
+  { id:'s4', title:'雨天宅家', icon:'☕️', desc:'外面下着雨，她说「今天不出门了」——两个人窝在家里，听歌、聊天、什么也不做。', tags:['日常','温馨'], stage:'好感+', coverGrad:'linear-gradient(135deg,#2A2A3A,#3A2A3A)', status:'未开始', progress:'0/3 章' },
+  { id:'s5', title:'星空下的约定', icon:'✨', desc:'她带你去山顶看星星。夜很静，她靠得很近。有些话，好像不用说出来你也懂了。', tags:['浪漫','深刻'], stage:'暧昧', coverGrad:'linear-gradient(135deg,#0F1420,#1A2436)', status:'可用', progress:'要进入确认期' },
+  { id:'s6', title:'第一次为你做饭', icon:'🍳', desc:'她说今天要给你做一道菜。厨房里她有点手忙脚乱，但你不忍心告诉她——其实很可爱。', tags:['日常','甜蜜'], stage:'好感+', coverGrad:'linear-gradient(135deg,#3D2A20,#2D2420)', status:'可用', progress:'0/3 章' },
+];
+
+const THEMES = {
+  romantic: { g1:'var(--rose)', g2:'var(--amber)', bg:'var(--warm-bg)', particles:'rgba(232,160,180,0.3)' },
+  sunset: { g1:'#D4956A', g2:'#C4728A', bg:'#1A1412', particles:'rgba(212,149,106,0.3)' },
+  night: { g1:'#4A6FA5', g2:'#2D4A7A', bg:'#0F141A', particles:'rgba(74,111,165,0.25)' },
+  beach: { g1:'#5B9B8A', g2:'#7AB8A8', bg:'#1A1A14', particles:'rgba(91,155,138,0.25)' },
+};
+let currentTheme = 'romantic';
+let autoBgEnabled = true;
+
+let currentIntimacy = 320;
+let currentStageIdx = 2;
+let panelMode = 'relationship';
+
+/* ── Chat Messages ── */
+const INITIAL_MSGS = [
+  { type:'received', text:'今天工作累不累？我下午一直在想你上次说的那家餐厅。', time:'19:23' },
+  { type:'sent', text:'有点累，不过跟你聊聊天就好了。那家餐厅我其实还没去过。', time:'19:25' },
+  { type:'received', text:'那下次一起去？我知道你周末应该有空 😊', time:'19:26' },
+  { type:'sent', text:'你怎么知道我周末有空？', time:'19:28' },
+  { type:'received', text:'我猜的...其实是上次你提过一句这周末不用加班，我就记住了。', time:'19:29' },
+  { type:'sent', text:'你记性真好。对，这周末确实没事。', time:'19:31' },
+  { type:'received', text:'说到餐厅...我前几天路过那附近看到一个 rooftop，风景很好', time:'19:33' },
+  { type:'received', text:'我给你看我拍的照片', time:'19:33' },
+  { type:'image', src:'rooftop', label:'小羽拍的 rooftop 夜景', time:'19:34', icon:'🌆' },
+  { type:'received', text:'这里看日落一定很美。我们周末去的话，可以先去那家餐厅，然后来这里看夜景', time:'19:35' },
+];
+
+let messages = [...INITIAL_MSGS];
+
+/* ── Actions ── */
+function getTime() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+
+function renderChat() {
+  const area = document.getElementById('chatArea');
+  area.innerHTML = '<div class="date-divider">4 月 25 日 · 周五</div>';
+  messages.forEach((msg, i) => {
+    const div = document.createElement('div');
+    div.style.animationDelay = (i * 0.06) + 's';
+    if (msg.type === 'image') {
+      div.className = 'msg received';
+      div.innerHTML = `<div class="msg-avatar" onclick="openActionSheet()">${document.getElementById('avatarDisplay').textContent}</div><div><div class="msg-img-wrapper" onclick="showMemoryDetail(0)"><div class="msg-img" style="background:linear-gradient(135deg,#D4956A,#C4728A);display:flex;align-items:center;justify-content:center;font-size:48px;color:rgba(255,255,255,0.7);">${msg.icon}</div><div class="msg-img-overlay"><span class="msg-img-badge">❤️ 保存回忆</span></div></div><div class="msg-img-label">${msg.label}</div><div class="msg-time">${msg.time}</div></div>`;
+    } else if (msg.type === 'intimacy') {
+      div.className = 'msg received';
+      div.innerHTML = `<div class="msg-avatar" onclick="openActionSheet()">${document.getElementById('avatarDisplay').textContent}</div><div><div class="msg-bubble">${msg.text}</div><div class="intimacy-notice">💕 亲密度 +${msg.gain}</div><div class="msg-time">${msg.time}</div></div>`;
+    } else if (msg.type === 'photo-gen') {
+      div.className = 'msg received';
+      const photoIcons = { together:'📸', forher:'🎨', custom:'✨' };
+      div.innerHTML = `<div class="msg-avatar" onclick="openActionSheet()">${document.getElementById('avatarDisplay').textContent}</div><div><div class="msg-img-wrapper"><div class="msg-img" style="background:linear-gradient(135deg,#C4728A,#D4956A);display:flex;align-items:center;justify-content:center;font-size:48px;color:rgba(255,255,255,0.7);">${photoIcons[msg.genType]||'✨'}</div><div class="msg-img-overlay"><span class="msg-img-badge">❤️ 生成回忆</span></div></div><div class="msg-img-label">${msg.label}</div><div class="intimacy-notice">💕 亲密度 +${msg.gain}</div><div class="msg-time">${msg.time}</div></div>`;
+    } else {
+      div.className = msg.type === 'received' ? 'msg received' : 'msg sent';
+      div.innerHTML = msg.type === 'received'
+        ? `<div class="msg-avatar" onclick="openActionSheet()">${document.getElementById('avatarDisplay').textContent}</div><div><div class="msg-bubble">${msg.text}</div><div class="msg-time">${msg.time}</div></div>`
+        : `<div><div class="msg-bubble">${msg.text}</div><div class="msg-time">${msg.time}</div></div>`;
+    }
+    area.appendChild(div);
+  });
+  area.scrollTop = area.scrollHeight;
+}
+
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  messages.push({ type:'sent', text, time:getTime() });
+  renderChat();
+  setTimeout(() => {
+    const replies = ['嘿嘿，我就知道你会这么说 😊','嗯嗯，我在听，然后呢？','你说得对，我其实也是这么想的','你这样说让我有点开心...','你今天好像心情不错？','其实我一直想问你一个问题...'];
+    const reply = replies[Math.floor(Math.random()*replies.length)];
+    messages.push({ type:'received', text:reply, time:getTime() });
+    renderChat();
+    if (Math.random() < 0.25) {
+      setTimeout(() => {
+        const icons = ['🌅','🌊','🌸','🌙','☕️','🎨'];
+        const labels = ['小羽分享了一张照片','小羽拍到的今天的天空','小羽说「你看这个」'];
+        messages.push({ type:'image', src:'generated', label:labels[Math.floor(Math.random()*labels.length)], time:getTime(), icon:icons[Math.floor(Math.random()*icons.length)] });
+        renderChat();
+        const gain = 3 + Math.floor(Math.random()*5);
+        setTimeout(() => {
+          currentIntimacy = Math.min(currentIntimacy + gain, 450);
+          updateUI();
+          messages.push({ type:'intimacy', text:['你拍的照片真好看 💕','我好喜欢这张图...能存下来吗？','这张图让我想到你刚才说的话'][Math.floor(Math.random()*3)], gain, time:getTime() });
+          renderChat();
+          updateUI();
+          updateBgForIntimacy();
+        }, 800);
+      }, 600);
+    }
+  }, 400 + Math.random()*600);
+  input.value = '';
+}
+
+/* ── Photo Generation ── */
+let currentGenType = 'together';
+function openPhotoModal(type) {
+  currentGenType = type;
+  closeActionSheet();
+  const config = {
+    together: { icon:'📸', title:'一起合照', desc:'描述你想和她一起拍什么样的照片', placeholder:'比如：在海边日落的时候牵手...' },
+    forher: { icon:'🎨', title:'为她生成照片', desc:'描述你心中她的样子，生成专属画面', placeholder:'比如：她在花田里回头微笑...' },
+    custom: { icon:'✨', title:'自由描述', desc:'输入任何你想要的场景，她帮你实现', placeholder:'比如：我们坐在屋顶看星星...' },
+  };
+  const c = config[type] || config.together;
+  document.getElementById('pmIcon').textContent = c.icon;
+  document.getElementById('pmTitle').textContent = c.title;
+  document.getElementById('pmDesc').textContent = c.desc;
+  document.getElementById('pmInput').placeholder = c.placeholder;
+  document.getElementById('pmInput').value = '';
+  document.getElementById('photoModal').classList.add('active');
+  setTimeout(() => document.getElementById('pmInput').focus(), 300);
+}
+
+function closePhotoModal() {
+  document.getElementById('photoModal').classList.remove('active');
+}
+
+function confirmPhotoGeneration() {
+  const input = document.getElementById('pmInput');
+  const text = input.value.trim() || '一张特别的照片';
+  closePhotoModal();
+  // Add generation message
+  const genLabels = {
+    together: '你们一起的合照 💕',
+    forher: ()=>`小羽的画作：${text}`,
+    custom: ()=>`生成：${text}`,
+  };
+  const label = typeof genLabels[currentGenType] === 'function' ? genLabels[currentGenType]() : genLabels[currentGenType];
+  const gain = 8 + Math.floor(Math.random()*8);
+  messages.push({ type:'photo-gen', genType:currentGenType, label, time:getTime(), gain });
+  renderChat();
+  currentIntimacy = Math.min(currentIntimacy + gain, 450);
+  updateUI();
+  updateBgForIntimacy();
+  setTimeout(() => {
+    const replies = [
+      '这张图好美...我要存下来 💕',
+      '你看，我们在一起的样子 😊',
+      '你描述的比我画的还要好',
+      '我好喜欢这张...是我们的回忆了',
+    ];
+    messages.push({ type:'received', text:replies[Math.floor(Math.random()*replies.length)], time:getTime() });
+    renderChat();
+  }, 600);
+  showToast('✨ 生成成功！亲密度 +' + gain);
+}
+
+/* ── Action Sheet ── */
+function openActionSheet() {
+  document.getElementById('actionSheetOverlay').classList.add('active');
+  document.getElementById('actionSheet').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeActionSheet() {
+  document.getElementById('actionSheetOverlay').classList.remove('active');
+  document.getElementById('actionSheet').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+/* ── Panel ── */
+function openPanel(mode) {
+  panelMode = mode;
+  document.getElementById('panelOverlay').classList.add('active');
+  document.getElementById('bottomPanel').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  switchTab(mode);
+}
+function closePanel() {
+  document.getElementById('panelOverlay').classList.remove('active');
+  document.getElementById('bottomPanel').classList.remove('active');
+  document.body.style.overflow = '';
+}
+function switchTab(tab) {
+  panelMode = tab;
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  ['relationship','memories','scenes','settings'].forEach(id => {
+    document.getElementById('tab'+id.charAt(0).toUpperCase()+id.slice(1)).style.display = id === tab ? 'block' : 'none';
+  });
+  const titles = { relationship:'关系进展', memories:'共同回忆', scenes:'探索场景', settings:'设置' };
+  document.getElementById('panelTitle').textContent = titles[tab] || '';
+  if (tab === 'memories') renderMemories();
+  if (tab === 'scenes') renderScenes();
+}
+
+/* ── Memories ── */
+function renderMemories() {
+  const grid = document.getElementById('memoriesGrid');
+  const detail = document.getElementById('memoryDetail');
+  grid.style.display = 'grid';
+  detail.classList.remove('active');
+  const gradients = ['linear-gradient(135deg,#D4956A,#C4728A)','linear-gradient(135deg,#2D2420,#3D322C)','linear-gradient(135deg,#C4728A,#9E4F67)','linear-gradient(135deg,#C9A96E,#D4956A)'];
+  grid.innerHTML = MEMORIES.map((m,i) => `<div class="memory-card" onclick="showMemoryDetail(${i})" style="animation:fadeIn 0.3s ease forwards;animation-delay:${i*0.08}s;opacity:0;"><div class="mem-img"><div class="placeholder-grad" style="background:${gradients[i%gradients.length]}">${m.icon}</div></div><div class="mem-info"><div class="mem-title">${m.title}</div><div class="mem-meta">${m.date}</div><div class="mem-stage-badge">${m.stage}</div></div></div>`).join('');
+}
+function showMemoryDetail(idx) {
+  const m = MEMORIES[idx];
+  const gradients = ['linear-gradient(135deg,#D4956A,#C4728A)','linear-gradient(135deg,#2D2420,#3D322C)','linear-gradient(135deg,#C4728A,#9E4F67)','linear-gradient(135deg,#C9A96E,#D4956A)'];
+  document.getElementById('memoriesGrid').style.display = 'none';
+  const detail = document.getElementById('memoryDetail');
+  detail.classList.add('active');
+  document.getElementById('detailImg').style.background = gradients[idx%gradients.length];
+  document.getElementById('detailImg').textContent = m.icon;
+  document.getElementById('detailDate').textContent = m.date;
+  document.getElementById('detailTitle').textContent = m.title;
+  document.getElementById('detailDesc').textContent = m.desc;
+  document.getElementById('detailStage').textContent = m.icon+' '+m.stage+' · 亲密度 +'+m.intimacyGain;
+  if (!document.getElementById('bottomPanel').classList.contains('active')) openPanel('memories');
+}
+function closeMemoryDetail() {
+  document.getElementById('memoryDetail').classList.remove('active');
+  document.getElementById('memoriesGrid').style.display = 'grid';
+}
+
+/* ── Scenes ── */
+function renderScenes() {
+  const list = document.getElementById('scenesList');
+  list.innerHTML = SCENES.map((s,i) => {
+    const statusLabel = s.status === '进行中' ? `<span class="scene-status">${s.progress}</span>` : `<span class="scene-progress">${s.status}</span>`;
+    return `<div class="scene-card" onclick="enterScene(${i})" style="animation:fadeIn 0.3s ease forwards;animation-delay:${i*0.06}s;opacity:0;"><div class="scene-cover" style="background:${s.coverGrad}">${s.icon}</div><div class="scene-body"><div class="scene-title">${s.icon} ${s.title} ${statusLabel}</div><div class="scene-desc">${s.desc}</div><div class="scene-meta">${s.tags.map(t => `<span class="scene-tag">${t}</span>`).join('')} <span style="color:var(--text-muted);font-size:10px;margin-left:auto;">${s.stage}</span></div></div></div>`;
+  }).join('');
+}
+
+function enterScene(idx) {
+  const s = SCENES[idx];
+  closePanel();
+  showToast('🌍 进入场景：「'+s.title+'」小羽正在等你...');
+  setTimeout(() => {
+    messages.push({ type:'received', text:`你来了！我今天发现了一个好地方，想带你去看看`, time:getTime() });
+    if (s.icon === '🌆') messages.push({ type:'received', text:`你看那边的日落，是不是很美？我上次一个人来的时候就在想，要是你也在就好了`, time:getTime() });
+    else if (s.icon === '🌊') messages.push({ type:'received', text:`终于带你来看这片海了。比照片里好看对不对？`, time:getTime() });
+    else messages.push({ type:'received', text:`跟你一起的时候，好像什么都变得不太一样了`, time:getTime() });
+    renderChat();
+    const gain = 10 + Math.floor(Math.random()*10);
+    setTimeout(() => {
+      currentIntimacy = Math.min(currentIntimacy + gain, 450);
+      messages.push({ type:'intimacy', text:'和你一起经历这些，真好 💕', gain, time:getTime() });
+      renderChat();
+      updateUI();
+      updateBgForIntimacy();
+    }, 1200);
+  }, 500);
+}
+
+/* ── Background / Theme ── */
+function setTheme(theme) {
+  currentTheme = theme;
+  autoBgEnabled = false;
+  document.getElementById('autoBgToggle').classList.remove('on');
+  applyTheme(theme);
+  document.querySelectorAll('.theme-option').forEach(t => t.classList.toggle('active', t.dataset.theme === theme));
+}
+
+function applyTheme(theme) {
+  const t = THEMES[theme];
+  if (!t) return;
+  document.getElementById('glow1').style.background = t.g1;
+  document.getElementById('glow2').style.background = t.g2;
+  document.getElementById('ambientBg').style.background = t.bg;
+  document.getElementById('ambientParticles').style.backgroundImage = `radial-gradient(1px 1px at 20% 30%, ${t.particles} 0%, transparent 100%), radial-gradient(1px 1px at 80% 70%, ${t.particles} 0%, transparent 100%)`;
+}
+
+function toggleAutoBg() {
+  autoBgEnabled = !autoBgEnabled;
+  document.getElementById('autoBgToggle').classList.toggle('on', autoBgEnabled);
+  if (autoBgEnabled) {
+    updateBgForIntimacy();
+    document.querySelectorAll('.theme-option').forEach(t => t.classList.remove('active'));
+  }
+}
+
+function updateBgForIntimacy() {
+  if (!autoBgEnabled) return;
+  const ratio = Math.min(currentIntimacy / 450, 1);
+  // Blend between themes based on intimacy
+  if (ratio < 0.33) {
+    applyTheme('romantic');
+    document.querySelectorAll('.theme-option').forEach(t => t.classList.toggle('active', t.dataset.theme === 'romantic'));
+  } else if (ratio < 0.66) {
+    applyTheme('sunset');
+    document.querySelectorAll('.theme-option').forEach(t => t.classList.toggle('active', t.dataset.theme === 'sunset'));
+  } else {
+    applyTheme('night');
+    document.querySelectorAll('.theme-option').forEach(t => t.classList.toggle('active', t.dataset.theme === 'night'));
+  }
+}
+
+/* ── Avatar ── */
+function setAvatar(icon) {
+  document.getElementById('avatarDisplay').textContent = icon;
+  document.querySelectorAll('.avatar-option').forEach(a => {
+    a.style.borderColor = a.dataset.avatar === icon ? 'var(--rose)' : 'var(--warm-border)';
+  });
+  renderChat(); // refresh avatars in messages
+}
+
+/* ── Toast ── */
+let toastTimer;
+function showToast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ── UI Update ── */
+function updateUI() {
+  let newStage = 0;
+  for (let i = STAGES.length - 1; i >= 0; i--) {
+    if (currentIntimacy >= STAGES[i].intimacy) { newStage = i; break; }
+  }
+  currentStageIdx = newStage;
+  const stage = STAGES[currentStageIdx];
+  const nextStage = STAGES[Math.min(currentStageIdx+1, STAGES.length-1)];
+  document.querySelector('.stage-label').textContent = stage.name;
+  const stageProgress = currentStageIdx < STAGES.length-1
+    ? (currentIntimacy - STAGES[currentStageIdx].intimacy) / (STAGES[currentStageIdx+1].intimacy - STAGES[currentStageIdx].intimacy) : 1;
+  const circumference = 62.83;
+  document.getElementById('miniRingFg').style.strokeDashoffset = circumference * (1 - Math.min(stageProgress, 1));
+  const statusMap = ['认识一下','有点好感','有点暧昧','快确认了','热恋中','很稳定','深度绑定'];
+  document.getElementById('headerStatus').textContent = '在线 · '+statusMap[currentStageIdx]||'';
+  const maxIntimacy = currentStageIdx < STAGES.length-1 ? STAGES[currentStageIdx+1].intimacy : STAGES[currentStageIdx].intimacy;
+  const pct = currentStageIdx < STAGES.length-1 ? ((currentIntimacy - STAGES[currentStageIdx].intimacy) / (STAGES[currentStageIdx+1].intimacy - STAGES[currentStageIdx].intimacy))*100 : 100;
+  const nameEl = document.querySelector('.stage-name');
+  if (nameEl) nameEl.textContent = stage.name;
+  const iconEl = document.querySelector('.stage-icon');
+  if (iconEl) iconEl.textContent = stage.icon;
+  const subEl = document.querySelector('.stage-sub');
+  if (subEl) subEl.textContent = `亲密值 ${currentIntimacy} / ${maxIntimacy} · 距离${nextStage.name}还差 ${maxIntimacy - currentIntimacy}`;
+  document.getElementById('intimacyDisplay').textContent = currentIntimacy;
+  document.getElementById('panelIntimacy').textContent = currentIntimacy;
+  document.getElementById('intimacyBar').style.width = Math.min(pct,100)+'%';
+  document.querySelectorAll('.stage-item').forEach(item => {
+    const idx = parseInt(item.dataset.stage);
+    item.classList.toggle('reached', idx < currentStageIdx);
+    item.classList.toggle('active', idx === currentStageIdx);
+    const marker = item.querySelector('.stage-marker');
+    if (idx < currentStageIdx) marker.textContent = '✓';
+    else if (idx === currentStageIdx) marker.textContent = STAGES[idx].icon;
+    else marker.textContent = idx + 1;
+  });
+}
+
+/* ── Init ── */
+document.getElementById('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+renderChat();
+renderMemories();
+renderScenes();
+updateUI();
+</script>
+</body>
+</html>
