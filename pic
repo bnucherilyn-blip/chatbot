@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot 生图功能 Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #16161f;
+            --bg-message: #1e1e2a;
+            --bg-toolbar: #12121a;
+            --accent-primary: #ff6b9d;
+            --accent-secondary: #c44569;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b8;
+            --border: #2a2a3a;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Phone Frame */
+        .phone-frame {
+            width: 375px;
+            height: 812px;
+            background: var(--bg-card);
+            border-radius: 40px;
+            padding: 12px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+            position: relative;
+            overflow: hidden;
+        }
+        .phone-frame::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 50%;
+            transform: translateX(-50%);
+            width: 150px; height: 30px;
+            background: var(--bg-card);
+            border-radius: 0 0 20px 20px;
+            z-index: 10;
+        }
+        .screen-content {
+            width: 100%; height: 100%;
+            background: var(--bg-dark);
+            border-radius: 32px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Chat Header */
+        .chat-header {
+            padding: 50px 20px 16px;
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+            z-index: 5;
+        }
+        .avatar {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .avatar:hover { transform: scale(1.05); }
+        .header-info h3 { font-size: 16px; font-weight: 600; }
+        .header-info p { font-size: 12px; color: var(--text-secondary); }
+
+        /* Messages */
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .message {
+            display: flex; gap: 10px;
+            animation: slideIn 0.3s ease forwards;
+            opacity: 0;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.user { flex-direction: row-reverse; }
+        .message-avatar {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            flex-shrink: 0;
+        }
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #4ecdc4, #2a9d8f);
+        }
+        .message-content { max-width: 70%; }
+        .message-bubble {
+            background: var(--bg-message);
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px; line-height: 1.5;
+        }
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        }
+        .message-time {
+            font-size: 11px; color: var(--text-secondary);
+            margin-top: 4px; padding: 0 8px;
+        }
+
+        /* Generated Image */
+        .generated-image {
+            width: 100%; height: 200px;
+            border-radius: 12px;
+            margin-top: 8px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: white; font-size: 14px; font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            overflow: hidden;
+            position: relative;
+        }
+        .generated-image.type-character {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        .generated-image.type-user {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+        .generated-image.type-together {
+            background: linear-gradient(135deg, #ff6b9d, #c44569);
+        }
+        .generated-image small { opacity: 0.8; margin-top: 8px; }
+        .generated-image:hover { transform: scale(1.02); }
+
+        /* Image Thumbnail (auto trigger) */
+        .image-thumbnail {
+            width: 200px; height: 150px;
+            background: linear-gradient(135deg, #2a2a3a, #1e1e2a);
+            border-radius: 12px;
+            margin-top: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .image-thumbnail::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,107,157,0.1), rgba(196,69,105,0.1));
+        }
+        .image-thumbnail:hover { transform: scale(1.03); }
+        .image-thumbnail .tap-hint {
+            position: absolute; bottom: 10px;
+            font-size: 11px; color: var(--text-secondary);
+        }
+        .image-thumbnail.generating { animation: pulse 1.5s ease-in-out infinite; }
+        @keyframes pulse {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Bottom Area */
+        .bottom-area {
+            background: var(--bg-card);
+            border-top: 1px solid var(--border);
+            z-index: 5;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .toolbar-btn {
+            display: flex; align-items: center; gap: 6px;
+            padding: 8px 14px;
+            background: var(--bg-message);
+            border: 1.5px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            font-size: 13px; font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .toolbar-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+            background: rgba(255,107,157,0.08);
+        }
+        .toolbar-btn:active {
+            transform: scale(0.96);
+        }
+        .toolbar-btn.active {
+            border-color: var(--accent-primary);
+            background: rgba(255,107,157,0.15);
+            color: var(--accent-primary);
+        }
+        .toolbar-btn .btn-icon { font-size: 16px; }
+
+        /* @ Mode Indicator */
+        .at-mode-bar {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255,107,157,0.08);
+            font-size: 13px;
+            animation: fadeIn 0.2s ease;
+        }
+        .at-mode-bar.show { display: flex; }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .at-tag {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            padding: 3px 10px;
+            border-radius: 8px;
+            font-weight: 600; font-size: 12px;
+            color: white;
+        }
+        .close-at-mode {
+            margin-left: auto;
+            background: transparent; border: none;
+            color: var(--text-secondary);
+            cursor: pointer; font-size: 16px;
+            padding: 4px;
+        }
+
+        /* Input Row */
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px 32px;
+        }
+        .input-box {
+            flex: 1;
+            display: flex; align-items: center;
+            background: var(--bg-message);
+            border-radius: 24px;
+            padding: 10px 16px;
+        }
+        .input-field {
+            flex: 1;
+            background: transparent; border: none;
+            color: var(--text-primary);
+            font-size: 14px; outline: none;
+            font-family: inherit;
+        }
+        .input-field::placeholder { color: var(--text-secondary); }
+        .send-btn {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none; border-radius: 50%;
+            color: white; font-size: 18px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .send-btn:hover { transform: scale(1.05); }
+        .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        /* Image Selector Panel */
+        .image-selector {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: var(--bg-card);
+            border-radius: 24px 24px 0 0;
+            padding: 24px 20px 120px;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+        .image-selector.show { transform: translateY(0); }
+        .selector-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .selector-title { font-size: 18px; font-weight: 600; }
+        .close-btn {
+            background: transparent; border: none;
+            color: var(--text-secondary);
+            font-size: 24px; cursor: pointer;
+            width: 32px; height: 32px;
+            display: flex; align-items: center; justify-content: center;
+            transition: color 0.2s;
+        }
+        .close-btn:hover { color: var(--text-primary); }
+        .selector-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        .selector-options.two-col {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .selector-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .option-card {
+            background: var(--bg-message);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 20px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-4px);
+        }
+        .option-card:active { transform: translateY(-2px); }
+        .option-icon { font-size: 32px; margin-bottom: 8px; }
+        .option-label { font-size: 13px; font-weight: 500; }
+
+        /* Imagine Cards */
+        .imagine-card {
+            background: var(--bg-message);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 20px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .imagine-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-4px);
+        }
+        .imagine-card.selected {
+            border-color: var(--accent-primary);
+            background: rgba(255,107,157,0.1);
+        }
+        .imagine-card:active { transform: translateY(-2px); }
+
+        /* Overlay */
+        .overlay {
+            position: absolute; inset: 0;
+            background: rgba(0,0,0,0.5);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 9;
+        }
+        .overlay.show { opacity: 1; pointer-events: all; }
+
+        /* Toast */
+        .toast {
+            position: absolute;
+            top: 80px; left: 50%;
+            transform: translateX(-50%) translateY(-80px);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 13px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 20;
+            white-space: nowrap;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: flex; gap: 4px;
+            padding: 12px 16px;
+        }
+        .typing-indicator span {
+            width: 8px; height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typing 1.4s ease-in-out infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-6px); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-frame">
+        <div class="screen-content">
+            <div class="chat-header">
+                <div class="avatar" id="avatarBtn">PS</div>
+                <div class="header-info">
+                    <h3>Priya Sharma</h3>
+                    <p>在线</p>
+                </div>
+            </div>
+
+            <div class="messages" id="messages">
+                <div class="message" style="animation-delay:0s">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">hey... how's your day going?</div>
+                        <div class="message-time">14:23</div>
+                    </div>
+                </div>
+                <div class="message user" style="animation-delay:0.1s">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">Pretty good! Just finished work. What about you?</div>
+                        <div class="message-time">14:25</div>
+                    </div>
+                </div>
+                <div class="message" style="animation-delay:0.2s">
+                    <div class="message-avatar"></div>
+                    <div class="message-content">
+                        <div class="message-bubble">hmm... been thinking about that coffee place we talked about</div>
+                        <div class="message-time">14:26</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Area -->
+            <div class="bottom-area">
+                <!-- Toolbar -->
+                <div class="toolbar">
+                    <button class="toolbar-btn" id="photoBtn">
+                        <span class="btn-icon">📷</span>
+                        <span>拍照</span>
+                    </button>
+                    <button class="toolbar-btn" id="imagineBtn">
+                        <span class="btn-icon">✨</span>
+                        <span>想象</span>
+                    </button>
+                </div>
+
+                <!-- @ Mode Bar -->
+                <div class="at-mode-bar" id="atModeBar">
+                    <span>📷 生图模式</span>
+                    <span class="at-tag" id="atTag">@Priya</span>
+                    <button class="close-at-mode" id="closeAtMode">✕</button>
+                </div>
+
+                <!-- Input Row -->
+                <div class="input-row">
+                    <div class="input-box">
+                        <input type="text" class="input-field" id="inputField" placeholder="输入消息...">
+                    </div>
+                    <button class="send-btn" id="sendBtn">➤</button>
+                </div>
+            </div>
+
+            <div class="overlay" id="overlay"></div>
+
+            <div class="image-selector" id="imageSelector">
+                <div class="selector-header">
+                    <div class="selector-title">📸 拍照</div>
+                    <button class="close-btn" id="closeSelector">✕</button>
+                </div>
+                <div class="selector-options two-col">
+                    <div class="option-card" data-type="together">
+                        <div class="option-icon">📷</div>
+                        <div class="option-label">合照</div>
+                    </div>
+                    <div class="option-card" data-type="character">
+                        <div class="option-icon">🤳</div>
+                        <div class="option-label">TA的照片</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Imagine Panel -->
+            <div class="image-selector" id="imagineSelector">
+                <div class="selector-header">
+                    <div class="selector-title">✨ 想象</div>
+                    <button class="close-btn" id="closeImagine">✕</button>
+                </div>
+                <p class="selector-subtitle">选择主体，然后描述画面</p>
+                <div class="selector-options">
+                    <div class="imagine-card" data-subject="character">
+                        <div class="option-icon">🤳</div>
+                        <div class="option-label">Priya</div>
+                    </div>
+                    <div class="imagine-card" data-subject="user">
+                        <div class="option-icon">👤</div>
+                        <div class="option-label">自己</div>
+                    </div>
+                    <div class="imagine-card" data-subject="together">
+                        <div class="option-icon">👥</div>
+                        <div class="option-label">双人</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="toast" id="toast"></div>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const messages = $('messages');
+        const inputField = $('inputField');
+        const sendBtn = $('sendBtn');
+        const photoBtn = $('photoBtn');
+        const imagineBtn = $('imagineBtn');
+        const atModeBar = $('atModeBar');
+        const closeAtMode = $('closeAtMode');
+        const imageSelector = $('imageSelector');
+        const imagineSelector = $('imagineSelector');
+        const overlay = $('overlay');
+        const closeSelector = $('closeSelector');
+        const closeImagine = $('closeImagine');
+        const toast = $('toast');
+        const optionCards = document.querySelectorAll('.option-card');
+        const imagineCards = document.querySelectorAll('.imagine-card');
+
+        let isImagineMode = false;
+        let imagineSubject = null;
+        let turnCount = 3;
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function getTime() {
+            const d = new Date();
+            return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+        }
+
+        function scrollToBottom() {
+            requestAnimationFrame(() => { messages.scrollTop = messages.scrollHeight; });
+        }
+
+        function addMessage(text, isUser = false, imageType = null) {
+            const div = document.createElement('div');
+            div.className = `message ${isUser ? 'user' : ''}`;
+
+            let imageHTML = '';
+            if (imageType) {
+                const labels = { character: 'TA的照片', user: '我的照片', together: '合照' };
+                const scenes = { character: 'Mumbai 街头自拍', user: '艺术风格肖像', together: 'Marine Drive 海边' };
+                imageHTML = `
+                    <div class="generated-image type-${imageType}">
+                        [生成的${labels[imageType]}]
+                        <small>${scenes[imageType]}</small>
+                    </div>`;
+            }
+
+            div.innerHTML = `
+                <div class="message-avatar"></div>
+                <div class="message-content">
+                    <div class="message-bubble">${text}</div>
+                    ${imageHTML}
+                    <div class="message-time">${getTime()}</div>
+                </div>`;
+
+            messages.appendChild(div);
+            scrollToBottom();
+            turnCount++;
+        }
+
+        function addTypingThenMessage(text, isUser, imageType, delay = 1200) {
+            const typing = document.createElement('div');
+            typing.className = 'message';
+            typing.innerHTML = `
+                <div class="message-avatar"></div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        <div class="typing-indicator">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+                </div>`;
+            messages.appendChild(typing);
+            scrollToBottom();
+
+            setTimeout(() => {
+                typing.remove();
+                addMessage(text, isUser, imageType);
+            }, delay);
+        }
+
+        // --- Close all panels ---
+        function closeAllPanels() {
+            imageSelector.classList.remove('show');
+            imagineSelector.classList.remove('show');
+            overlay.classList.remove('show');
+            photoBtn.classList.remove('active');
+            imagineBtn.classList.remove('active');
+        }
+
+        // --- Photo Button ---
+        photoBtn.addEventListener('click', () => {
+            closeAllPanels();
+            imageSelector.classList.add('show');
+            overlay.classList.add('show');
+            photoBtn.classList.add('active');
+        });
+
+        closeSelector.addEventListener('click', closeAllPanels);
+        overlay.addEventListener('click', closeAllPanels);
+
+        optionCards.forEach(card => {
+            card.addEventListener('click', () => {
+                const type = card.dataset.type;
+                closeAllPanels();
+                showToast('生成中...');
+
+                const responses = {
+                    character: "look what I found... 📸",
+                    together: "hmm not bad... we look good together"
+                };
+
+                addTypingThenMessage(responses[type], false, type, 2000);
+
+                // Auto-trigger demo
+                if (turnCount > 5 && turnCount % 4 === 0) {
+                    setTimeout(() => {
+                        const msg = document.createElement('div');
+                        msg.className = 'message';
+                        msg.innerHTML = `
+                            <div class="message-avatar"></div>
+                            <div class="message-content">
+                                <div class="message-bubble">想象一下我们在 Marine Drive 散步的样子...</div>
+                                <div class="image-thumbnail" id="autoThumb">
+                                    🌅
+                                    <span class="tap-hint">点击生成</span>
+                                </div>
+                                <div class="message-time">${getTime()}</div>
+                            </div>`;
+                        messages.appendChild(msg);
+                        scrollToBottom();
+
+                        document.getElementById('autoThumb').addEventListener('click', function() {
+                            this.classList.add('generating');
+                            this.querySelector('.tap-hint').textContent = '生成中...';
+                            showToast('生成高清图中...');
+                            setTimeout(() => {
+                                this.outerHTML = `
+                                    <div class="generated-image type-together">
+                                        [生成的合照]
+                                        <small>Marine Drive 夕阳</small>
+                                    </div>`;
+                            }, 2000);
+                        });
+                    }, 3000);
+                }
+            });
+        });
+
+        // --- Imagine Button ---
+        imagineBtn.addEventListener('click', () => {
+            closeAllPanels();
+            imagineSelector.classList.add('show');
+            overlay.classList.add('show');
+            imagineBtn.classList.add('active');
+        });
+
+        closeImagine.addEventListener('click', closeAllPanels);
+
+        imagineCards.forEach(card => {
+            card.addEventListener('click', () => {
+                // Toggle selection
+                imagineCards.forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                imagineSubject = card.dataset.subject;
+
+                // Close panel, enter imagine mode
+                setTimeout(() => {
+                    closeAllPanels();
+                    isImagineMode = true;
+                    imagineBtn.classList.add('active');
+
+                    const subjectLabels = { character: '@Priya', user: '@我', together: '@Priya+我' };
+                    $('atTag').textContent = subjectLabels[imagineSubject];
+                    atModeBar.classList.add('show');
+                    inputField.placeholder = '描述想要的画面...';
+                    inputField.focus();
+                }, 300);
+            });
+        });
+
+        // Close imagine mode
+        closeAtMode.addEventListener('click', () => {
+            isImagineMode = false;
+            imagineSubject = null;
+            imagineBtn.classList.remove('active');
+            atModeBar.classList.remove('show');
+            inputField.placeholder = '输入消息...';
+            inputField.value = '';
+            imagineCards.forEach(c => c.classList.remove('selected'));
+        });
+
+        // --- Send ---
+        function sendMessage() {
+            const text = inputField.value.trim();
+            if (!text) return;
+
+            if (isImagineMode && imagineSubject) {
+                addMessage(text, true);
+                inputField.value = '';
+                showToast('生成中...');
+
+                const type = imagineSubject;
+                const responses = {
+                    character: "here you go... what do you think?",
+                    user: "hmm... interesting choice",
+                    together: "this turned out nice 😊"
+                };
+
+                addTypingThenMessage(responses[type], false, type, 2000);
+
+                // Exit imagine mode
+                isImagineMode = false;
+                imagineSubject = null;
+                imagineBtn.classList.remove('active');
+                atModeBar.classList.remove('show');
+                inputField.placeholder = '输入消息...';
+                imagineCards.forEach(c => c.classList.remove('selected'));
+            } else {
+                addMessage(text, true);
+                inputField.value = '';
+
+                const replies = [
+                    "that sounds nice...",
+                    "hmm... tell me more",
+                    "interesting 🤔",
+                    "I like that idea",
+                    "you always say the right things",
+                    "hmm... maybe",
+                    "why do you ask that?"
+                ];
+                const reply = replies[Math.floor(Math.random() * replies.length)];
+                addTypingThenMessage(reply, false, null, 1200);
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        inputField.addEventListener('keypress', e => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
